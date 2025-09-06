@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניהול מחסן עגלות</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --rounded: 12px;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fb;
+            color: var(--dark);
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px;
+            border-radius: var(--rounded);
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notifications-btn {
+            position: relative;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .notifications-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            background-color: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+
+        h2 {
+            font-size: 22px;
+            margin: 20px 0;
+            color: var(--secondary);
+        }
+
+        .cars-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .car-card, .submodel-card, .part-card {
+            background: white;
+            border-radius: var(--rounded);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s;
+            cursor: pointer;
+            text-align: center;
+            position: relative;
+        }
+
+        .car-card:hover, .submodel-card:hover, .part-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .car-image {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .car-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .submodels-container, .parts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .part-card {
+            cursor: auto;
+        }
+
+        .part-image {
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        .colors-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .color-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .color-circle:hover {
+            transform: scale(1.1);
+            border-color: var(--dark);
+        }
+
+        .add-color-btn {
+            background-color: var(--light);
+            border: 1px dashed var(--gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .inventory-info {
+            background-color: var(--light);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .quantity-display {
+            font-weight: 500;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            opacity: 0.8;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: var(--rounded);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .notifications-panel {
+            display: none;
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            background-color: white;
+            border-radius: var(--rounded);
+            box-shadow: var(--shadow);
+            width: 350px;
+            max-height: 500px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .notification-header {
+            padding: 15px;
+            background-color: var(--primary);
+            color: white;
+            border-top-left-radius: var(--rounded);
+            border-top-right-radius: var(--rounded);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notification-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 14px;
+        }
+
+        .btn-success {
+            background-color: #4cc9f0;
+            color: white;
+        }
+
+        .btn-success:hover {
+            opacity: 0.8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: var(--gray);
+        }
+
+        @media (max-width: 768px) {
+            .cars-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .notifications-panel {
+                left: 10px;
+                right: 10px;
+                width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-warehouse"></i>
+                <span>ניהול מחסן עגלות</span>
+            </div>
+            <button class="notifications-btn" id="notificationsBtn">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge" id="notificationCount">0</span>
+            </button>
+        </header>
+
+        <h1>דגמי עגלות</h1>
+        <div class="cars-grid" id="carsGrid">
+            <div class="loading">טוען דגמי עגלות...</div>
+        </div>
+
+        <div id="submodelsSection" style="display: none;">
+            <h2 id="submodelsTitle">תתי דגמים</h2>
+            <div class="submodels-container" id="submodelsContainer">
+                </div>
+        </div>
+
+        <div id="partsSection" style="display: none;">
+            <h2 id="partsTitle">חלקים</h2>
+            <div class="parts-container" id="partsContainer">
+                </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" id="addCarBtn"><i class="fas fa-plus"></i> הוספת עגלה</button>
+            <button class="btn btn-primary" id="addSubmodelBtn" style="display: none;"><i class="fas fa-plus"></i> הוספת תת-דגם</button>
+            <button class="btn btn-primary" id="addPartBtn" style="display: none;"><i class="fas fa-plus"></i> הוספת חלק</button>
+        </div>
+    </div>
+
+    <div class="modal" id="addCarModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>הוספת עגלה חדשה</h3>
+                <span class="close" data-modal="addCarModal">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="carName">שם הדגם</label>
+                <input type="text" id="carName" placeholder="הזן את שם הדגם">
+            </div>
+            <div class="form-group">
+                <label for="carImage">קישור לתמונה</label>
+                <input type="text" id="carImage" placeholder="הזן קישור לתמונה">
+            </div>
+            <button class="btn btn-primary" id="saveCarBtn">שמור</button>
+        </div>
+    </div>
+
+    <div class="modal" id="addSubmodelModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>הוספת תת-דגם חדש</h3>
+                <span class="close" data-modal="addSubmodelModal">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="submodelName">שם תת-הדגם</label>
+                <input type="text" id="submodelName" placeholder="הזן את שם תת-הדגם">
+            </div>
+            <input type="hidden" id="currentCarId">
+            <button class="btn btn-primary" id="saveSubmodelBtn">שמור</button>
+        </div>
+    </div>
+
+    <div class="modal" id="addPartModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>הוספת חלק חדש</h3>
+                <span class="close" data-modal="addPartModal">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="partName">שם החלק</label>
+                <input type="text" id="partName" placeholder="הזן את שם החלק">
+            </div>
+            <div class="form-group">
+                <label for="partImage">קישור לתמונה</label>
+                <input type="text" id="partImage" placeholder="הזן קישור לתמונה">
+            </div>
+            <input type="hidden" id="currentSubmodelId">
+            <button class="btn btn-primary" id="savePartBtn">שמור</button>
+        </div>
+    </div>
+
+    <div class="modal" id="addColorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>הוספת צבע חדש</h3>
+                <span class="close" data-modal="addColorModal">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="colorName">שם הצבע</label>
+                <input type="text" id="colorName" placeholder="הזן את שם הצבע">
+            </div>
+            <div class="form-group">
+                <label for="colorHex">קוד הצבע (HEX)</label>
+                <input type="color" id="colorHex" style="height: 50px;">
+            </div>
+            <div class="form-group">
+                <label for="colorQuantity">כמות התחלתית</label>
+                <input type="number" id="colorQuantity" min="0" value="0">
+            </div>
+            <input type="hidden" id="currentPartId">
+            <button class="btn btn-primary" id="saveColorBtn">שמור</button>
+        </div>
+    </div>
+
+    <div class="notifications-panel" id="notificationsPanel">
+        <div class="notification-header">
+            <h3>התראות הזמנות</h3>
+            <span class="close" data-panel="notificationsPanel">&times;</span>
+        </div>
+        <div id="notificationsList">
+            </div>
+    </div>
+
+    <script>
+        // Firebase configuration - החלף עם הפרטים האמיתיים שלך
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0mv5XLs4v9si2T5tNkBAY16-i8q0y0F0",
+            authDomain: "warehouseorders-7d6ec.firebaseapp.com",
+            projectId: "warehouseorders-7d6ec",
+            storageBucket: "warehouseorders-7d6ec.appspot.com",
+            messagingSenderId: "974811376247",
+            appId: "1:974811376247:web:118e2b0e7419a5c1d27472",
+            measurementId: "G-TKVX70EEG2"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // משתנים גלובליים
+        let currentCarId = null;
+        let currentSubmodelId = null;
+        let currentPartId = null;
+        let ordersListener = null;
+
+        // טעינת דגמי העגלות
+        function loadCars() {
+            const carsGrid = document.getElementById('carsGrid');
+            carsGrid.innerHTML = '<div class="loading">טוען דגמי עגלות...</div>';
+            
+            db.collection("cars").get().then((querySnapshot) => {
+                carsGrid.innerHTML = '';
+                
+                if (querySnapshot.empty) {
+                    carsGrid.innerHTML = '<div class="loading">לא נמצאו דגמי עגלות</div>';
+                    return;
+                }
+                
+                querySnapshot.forEach((doc) => {
+                    const car = { id: doc.id, ...doc.data() };
+                    const carCard = document.createElement('div');
+                    carCard.className = 'car-card';
+                    carCard.innerHTML = `
+                        <button class="delete-btn" data-id="${car.id}" data-type="car">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <img src="${car.image}" alt="${car.name}" class="car-image">
+                        <div class="car-title">${car.name}</div>
+                        <div class="car-actions">
+                            <button class="btn btn-primary view-car" data-car-id="${car.id}">צפה בדגם</button>
+                        </div>
+                    `;
+                    carsGrid.appendChild(carCard);
+                });
+                
+                // הוספת מאזינים לאירועים
+                document.querySelectorAll('.view-car').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const carId = e.target.dataset.carId;
+                        showSubmodels(carId);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-btn[data-type="car"]').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const carId = e.currentTarget.dataset.id;
+                        deleteItem('car', carId);
+                    });
+                });
+            }).catch((error) => {
+                console.error("Error loading cars: ", error);
+                carsGrid.innerHTML = '<div class="loading">שגיאה בטעינת הדגמים</div>';
+            });
+        }
+
+        // טעינת תתי דגמים
+        function loadSubmodels(carId) {
+            const submodelsContainer = document.getElementById('submodelsContainer');
+            submodelsContainer.innerHTML = '<div class="loading">טוען תתי דגמים...</div>';
+            
+            db.collection("submodels")
+                .where("carId", "==", carId)
+                .get()
+                .then((querySnapshot) => {
+                    submodelsContainer.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        submodelsContainer.innerHTML = '<div class="loading">לא נמצאו תתי דגמים</div>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const submodel = { id: doc.id, ...doc.data() };
+                        const submodelCard = document.createElement('div');
+                        submodelCard.className = 'submodel-card';
+                        submodelCard.innerHTML = `
+                            <button class="delete-btn" data-id="${submodel.id}" data-type="submodel">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            <div class="car-title">${submodel.name}</div>
+                            <button class="btn btn-primary view-parts" data-submodel-id="${submodel.id}">צפה בחלקים</button>
+                        `;
+                        submodelsContainer.appendChild(submodelCard);
+                    });
+                    
+                    // הוספת מאזינים לאירועים
+                    document.querySelectorAll('.view-parts').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const submodelId = e.target.dataset.submodelId;
+                            showParts(submodelId);
+                        });
+                    });
+                    
+                    document.querySelectorAll('.delete-btn[data-type="submodel"]').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const submodelId = e.currentTarget.dataset.id;
+                            deleteItem('submodel', submodelId);
+                        });
+                    });
+                })
+                .catch((error) => {
+                    console.error("Error loading submodels: ", error);
+                    submodelsContainer.innerHTML = '<div class="loading">שגיאה בטעינת תתי הדגמים</div>';
+                });
+        }
+
+        // טעינת חלקים
+        function loadParts(submodelId) {
+            const partsContainer = document.getElementById('partsContainer');
+            partsContainer.innerHTML = '<div class="loading">טוען חלקים...</div>';
+            
+            db.collection("parts")
+                .where("submodelId", "==", submodelId)
+                .get()
+                .then((querySnapshot) => {
+                    partsContainer.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        partsContainer.innerHTML = '<div class="loading">לא נמצאו חלקים</div>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const part = { id: doc.id, ...doc.data() };
+                        const partCard = document.createElement('div');
+                        partCard.className = 'part-card';
+                        
+                        let colorsHtml = '';
+                        if (part.colors && part.colors.length > 0) {
+                            part.colors.forEach((color, index) => {
+                                colorsHtml += `
+                                    <div class="color-circle" style="background-color: ${color.hex};" 
+                                         data-part-id="${part.id}" data-color-index="${index}">
+                                        <button class="delete-btn" style="top: -10px; left: -10px; width: 20px; height: 20px; font-size: 10px;" 
+                                                data-part-id="${part.id}" data-color-index="${index}" data-type="color">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                `;
+                            });
+                        }
+                        
+                        colorsHtml += `
+                            <div class="color-circle add-color-btn" data-part-id="${part.id}">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                        `;
+                        
+                        partCard.innerHTML = `
+                            <button class="delete-btn" data-id="${part.id}" data-type="part">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            <img src="${part.image}" alt="${part.name}" class="part-image">
+                            <div class="car-title">${part.name}</div>
+                            <div class="colors-container">
+                                ${colorsHtml}
+                            </div>
+                            <div class="inventory-info" id="info-${part.id}">
+                                <p>כמות במלאי: <span class="quantity-display">0</span></p>
+                                <div class="quantity-controls">
+                                    <button class="quantity-btn decrease">-</button>
+                                    <button class="quantity-btn increase">+</button>
+                                </div>
+                            </div>
+                        `;
+                        partsContainer.appendChild(partCard);
+                    });
+                    
+                    // הוספת מאזינים לאירועים
+                    document.querySelectorAll('.color-circle:not(.add-color-btn)').forEach(circle => {
+                        circle.addEventListener('click', (e) => {
+                            if (!e.target.classList.contains('delete-btn')) {
+                                const partId = e.currentTarget.dataset.partId;
+                                const colorIndex = e.currentTarget.dataset.colorIndex;
+                                showInventoryInfo(partId, colorIndex);
+                            }
+                        });
+                    });
+                    
+                    document.querySelectorAll('.add-color-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const partId = e.currentTarget.dataset.partId;
+                            document.getElementById('currentPartId').value = partId;
+                            document.getElementById('addColorModal').style.display = 'flex';
+                        });
+                    });
+                    
+                    document.querySelectorAll('.delete-btn[data-type="part"]').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const partId = e.currentTarget.dataset.id;
+                            deleteItem('part', partId);
+                        });
+                    });
+                    
+                    document.querySelectorAll('.delete-btn[data-type="color"]').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const partId = e.currentTarget.dataset.partId;
+                            const colorIndex = e.currentTarget.dataset.colorIndex;
+                            deleteColor(partId, colorIndex);
+                        });
+                    });
+                })
+                .catch((error) => {
+                    console.error("Error loading parts: ", error);
+                    partsContainer.innerHTML = '<div class="loading">שגיאה בטעינת החלקים</div>';
+                });
+        }
+
+        // הצגת תתי דגמים
+        function showSubmodels(carId) {
+            currentCarId = carId;
+            
+            db.collection("cars").doc(carId).get().then((doc) => {
+                if (doc.exists) {
+                    const car = doc.data();
+                    document.getElementById('submodelsTitle').textContent = `תתי דגמים - ${car.name}`;
+                }
+            });
+            
+            document.getElementById('submodelsSection').style.display = 'block';
+            document.getElementById('addSubmodelBtn').style.display = 'inline-block';
+            document.getElementById('currentCarId').value = carId;
+            
+            loadSubmodels(carId);
+            
+            // גלילה לחלק המתאים
+            document.getElementById('submodelsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // הצגת חלקים
+        function showParts(submodelId) {
+            currentSubmodelId = submodelId;
+            
+            db.collection("submodels").doc(submodelId).get().then((submodelDoc) => {
+                if (submodelDoc.exists) {
+                    const submodel = submodelDoc.data();
+                    
+                    db.collection("cars").doc(submodel.carId).get().then((carDoc) => {
+                        if (carDoc.exists) {
+                            const car = carDoc.data();
+                            document.getElementById('partsTitle').textContent = `חלקים - ${car.name} - ${submodel.name}`;
+                        }
+                    });
+                }
+            });
+            
+            document.getElementById('partsSection').style.display = 'block';
+            document.getElementById('addPartBtn').style.display = 'inline-block';
+            document.getElementById('currentSubmodelId').value = submodelId;
+            
+            loadParts(submodelId);
+            
+            // גלילה לחלק המתאים
+            document.getElementById('partsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // הצגת מידע מלאי
+        function showInventoryInfo(partId, colorIndex) {
+            const infoElement = document.getElementById(`info-${partId}`);
+            const quantityDisplay = infoElement.querySelector('.quantity-display');
+            
+            db.collection("parts").doc(partId).get().then((doc) => {
+                if (doc.exists) {
+                    const part = doc.data();
+                    const color = part.colors[colorIndex];
+                    quantityDisplay.textContent = color.quantity;
+                    
+                    infoElement.style.display = 'block';
+                    
+                    // הוספת מאזינים לכפתורי העדכון
+                    const decreaseBtn = infoElement.querySelector('.decrease');
+                    const increaseBtn = infoElement.querySelector('.increase');
+                    
+                    decreaseBtn.onclick = () => {
+                        updateInventory(partId, colorIndex, -1);
+                    };
+                    
+                    increaseBtn.onclick = () => {
+                        updateInventory(partId, colorIndex, 1);
+                    };
+                }
+            });
+        }
+
+        // עדכון מלאי
+        function updateInventory(partId, colorIndex, change) {
+            db.collection("parts").doc(partId).get().then((doc) => {
+                if (doc.exists) {
+                    const part = doc.data();
+                    const newQuantity = Math.max(0, part.colors[colorIndex].quantity + change);
+                    part.colors[colorIndex].quantity = newQuantity;
+                    
+                    db.collection("parts").doc(partId).update({
+                        colors: part.colors
+                    }).then(() => {
+                        const quantityDisplay = document.querySelector(`#info-${partId} .quantity-display`);
+                        quantityDisplay.textContent = newQuantity;
+                    }).catch((error) => {
+                        console.error("Error updating inventory: ", error);
+                    });
+                }
+            });
+        }
+
+        // מחיקת פריט
+        function deleteItem(type, id) {
+            let message = '';
+            
+            switch(type) {
+                case 'car':
+                    message = 'האם אתה בטוח שברצונך למחוק דגם זה? כל תתי הדגמים והחלקים הקשורים אליו יימחקו גם הם.';
+                    break;
+                case 'submodel':
+                    message = 'האם אתה בטוח שברצונך למחוק תת-דגם זה? כל החלקים הקשורים אליו יימחקו גם הם.';
+                    break;
+                case 'part':
+                    message = 'האם אתה בטוח שברצונך למחוק חלק זה?';
+                    break;
+            }
+            
+            if (confirm(message)) {
+                db.collection(type + "s").doc(id).delete().then(() => {
+                    alert('הפריט נמחק בהצלחה!');
+                    
+                    // רענון התצוגה
+                    if (type === 'car') {
+                        loadCars();
+                        document.getElementById('submodelsSection').style.display = 'none';
+                        document.getElementById('partsSection').style.display = 'none';
+                    } else if (type === 'submodel') {
+                        loadSubmodels(currentCarId);
+                        document.getElementById('partsSection').style.display = 'none';
+                    } else if (type === 'part') {
+                        loadParts(currentSubmodelId);
+                    }
+                }).catch((error) => {
+                    console.error("Error deleting item: ", error);
+                    alert('אירעה שגיאה במחיקת הפריט');
+                });
+            }
+        }
+
+        // מחיקת צבע
+        function deleteColor(partId, colorIndex) {
+            if (confirm('האם אתה בטוח שברצונך למחוק צבע זה?')) {
+                db.collection("parts").doc(partId).get().then((doc) => {
+                    if (doc.exists) {
+                        const part = doc.data();
+                        part.colors.splice(colorIndex, 1);
+                        
+                        db.collection("parts").doc(partId).update({
+                            colors: part.colors
+                        }).then(() => {
+                            alert('הצבע נמחק בהצלחה!');
+                            loadParts(currentSubmodelId);
+                        }).catch((error) => {
+                            console.error("Error deleting color: ", error);
+                            alert('אירעה שגיאה במחיקת הצבע');
+                        });
+                    }
+                });
+            }
+        }
+
+        // טעינת והצגת הזמנות
+        function setupOrdersListener() {
+            if (ordersListener) {
+                ordersListener(); // ניתוק מאזין קיים אם קיים
+            }
+            
+            ordersListener = db.collection("orders")
+                .where("status", "==", "pending")
+                .onSnapshot((querySnapshot) => {
+                    const notificationsList = document.getElementById('notificationsList');
+                    notificationsList.innerHTML = '';
+                    
+                    let count = 0;
+                    
+                    querySnapshot.forEach((doc) => {
+                        const order = { id: doc.id, ...doc.data() };
+                        count++;
+                        
+                        const notificationItem = document.createElement('div');
+                        notificationItem.className = 'notification-item';
+                        notificationItem.innerHTML = `
+                            <p><strong>חלק:</strong> ${order.partName}</p>
+                            <p><strong>צבע:</strong> ${order.colorName}</p>
+                            <p><strong>כמות:</strong> ${order.quantity}</p>
+                            <p><strong>דגם:</strong> ${order.carName} - ${order.submodelName}</p>
+                            <div class="notification-actions">
+                                <button class="btn btn-success btn-sm approve-order" data-order-id="${order.id}">אשר</button>
+                                <button class="btn btn-danger btn-sm reject-order" data-order-id="${order.id}">דחה</button>
+                            </div>
+                        `;
+                        notificationsList.appendChild(notificationItem);
+                    });
+                    
+                    document.getElementById('notificationCount').textContent = count;
+                    
+                    // הוספת מאזינים לאירועים
+                    document.querySelectorAll('.approve-order').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const orderId = e.target.dataset.orderId;
+                            updateOrderStatus(orderId, 'approved');
+                        });
+                    });
+                    
+                    document.querySelectorAll('.reject-order').forEach(button => {
+                        button.addEventListener('click', (e) => {
+                            const orderId = e.target.dataset.orderId;
+                            updateOrderStatus(orderId, 'rejected');
+                        });
+                    });
+                    
+                    if (count === 0) {
+                        notificationsList.innerHTML = '<div class="loading">אין הזמנות ממתינות</div>';
+                    }
+                }, (error) => {
+                    console.error("Error listening to orders: ", error);
+                });
+        }
+
+        // עדכון סטטוס הזמנה
+        function updateOrderStatus(orderId, status) {
+            db.collection("orders").doc(orderId).update({
+                status: status,
+                processedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                alert(`ההזמנה ${status === 'approved' ? 'אושרה' : 'נדחתה'} בהצלחה`);
+            }).catch((error) => {
+                console.error("Error updating order: ", error);
+                alert('אירעה שגיאה בעדכון ההזמנה');
+            });
+        }
+
+        // אתחול האתר
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCars();
+            setupOrdersListener();
+            
+            // פתיחת פאנל ההתראות
+            document.getElementById('notificationsBtn').addEventListener('click', () => {
+                const panel = document.getElementById('notificationsPanel');
+                panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            });
+            
+            // סגירת מודלים ופאנלים
+            document.querySelectorAll('.close').forEach(closeBtn => {
+                closeBtn.addEventListener('click', (e) => {
+                    const target = e.target.dataset.modal || e.target.dataset.panel;
+                    document.getElementById(target).style.display = 'none';
+                });
+            });
+            
+            // פתיחת מודלים
+            document.getElementById('addCarBtn').addEventListener('click', () => {
+                document.getElementById('addCarModal').style.display = 'flex';
+            });
+            
+            document.getElementById('addSubmodelBtn').addEventListener('click', () => {
+                document.getElementById('addSubmodelModal').style.display = 'flex';
+            });
+            
+            document.getElementById('addPartBtn').addEventListener('click', () => {
+                document.getElementById('addPartModal').style.display = 'flex';
+            });
+            
+            // שמירת עגלה חדשה
+            document.getElementById('saveCarBtn').addEventListener('click', () => {
+                const carName = document.getElementById('carName').value;
+                const carImage = document.getElementById('carImage').value;
+                
+                if (carName && carImage) {
+                    db.collection("cars").add({
+                        name: carName,
+                        image: carImage,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }).then(() => {
+                        alert('העגלה נוספה בהצלחה!');
+                        document.getElementById('addCarModal').style.display = 'none';
+                        document.getElementById('carName').value = '';
+                        document.getElementById('carImage').value = '';
+                        loadCars();
+                    }).catch((error) => {
+                        console.error("Error adding car: ", error);
+                        alert('אירעה שגיאה בהוספת העגלה');
+                    });
+                } else {
+                    alert('יש למלא את כל השדות');
+                }
+            });
+            
+            // שמירת תת-דגם חדש
+            document.getElementById('saveSubmodelBtn').addEventListener('click', () => {
+                const submodelName = document.getElementById('submodelName').value;
+                const carId = document.getElementById('currentCarId').value;
+                
+                if (submodelName && carId) {
+                    db.collection("submodels").add({
+                        name: submodelName,
+                        carId: carId,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }).then(() => {
+                        alert('תת-הדגם נוסף בהצלחה!');
+                        document.getElementById('addSubmodelModal').style.display = 'none';
+                        document.getElementById('submodelName').value = '';
+                        loadSubmodels(carId);
+                    }).catch((error) => {
+                        console.error("Error adding submodel: ", error);
+                        alert('אירעה שגיאה בהוספת תת-הדגם');
+                    });
+                } else {
+                    alert('יש למלא את כל השדות');
+                }
+            });
+            
+            // שמירת חלק חדש
+            document.getElementById('savePartBtn').addEventListener('click', () => {
+                const partName = document.getElementById('partName').value;
+                const partImage = document.getElementById('partImage').value;
+                const submodelId = document.getElementById('currentSubmodelId').value;
+                
+                if (partName && partImage && submodelId) {
+                    db.collection("parts").add({
+                        name: partName,
+                        image: partImage,
+                        submodelId: submodelId,
+                        colors: [],
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }).then(() => {
+                        alert('החלק נוסף בהצלחה!');
+                        document.getElementById('addPartModal').style.display = 'none';
+                        document.getElementById('partName').value = '';
+                        document.getElementById('partImage').value = '';
+                        loadParts(submodelId);
+                    }).catch((error) => {
+                        console.error("Error adding part: ", error);
+                        alert('אירעה שגיאה בהוספת החלק');
+                    });
+                } else {
+                    alert('יש למלא את כל השדות');
+                }
+            });
+            
+            // שמירת צבע חדש
+            document.getElementById('saveColorBtn').addEventListener('click', () => {
+                const colorName = document.getElementById('colorName').value;
+                const colorHex = document.getElementById('colorHex').value;
+                const colorQuantity = parseInt(document.getElementById('colorQuantity').value);
+                const partId = document.getElementById('currentPartId').value;
+                
+                if (colorName && colorHex && partId) {
+                    db.collection("parts").doc(partId).get().then((doc) => {
+                        if (doc.exists) {
+                            const part = doc.data();
+                            const newColor = {
+                                name: colorName,
+                                hex: colorHex,
+                                quantity: colorQuantity
+                            };
+                            
+                            if (!part.colors) {
+                                part.colors = [];
+                            }
+                            
+                            part.colors.push(newColor);
+                            
+                            db.collection("parts").doc(partId).update({
+                                colors: part.colors
+                            }).then(() => {
+                                alert('הצבע נוסף בהצלחה!');
+                                document.getElementById('addColorModal').style.display = 'none';
+                                document.getElementById('colorName').value = '';
+                                document.getElementById('colorHex').value = '#000000';
+                                document.getElementById('colorQuantity').value = '0';
+                                loadParts(currentSubmodelId);
+                            }).catch((error) => {
+                                console.error("Error adding color: ", error);
+                                alert('אירעה שגיאה בהוספת הצבע');
+                            });
+                        }
+                    });
+                } else {
+                    alert('יש למלא את כל השדות');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
